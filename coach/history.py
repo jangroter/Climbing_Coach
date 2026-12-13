@@ -55,6 +55,14 @@ def days_since_log(sessions: list, climbs: list, entries: list, today: date):
     return (today - max(dates)).days if dates else None
 
 
+def last_record(sessions: list, climbs: list, entries: list, discipline: str, today: date):
+    """Last day something was recorded for boulders or for routes, or None. Mixed sessions count for both."""
+    dates = [r["date"] for r in climbs if r["discipline"] == discipline]
+    dates += [e["period_end"] for e in entries if e["discipline"] == discipline]
+    dates += [s["date"] for s in sessions if s["status"] != "skipped" and s["session_type"] in (discipline, "mixed")]
+    return max((d for d in dates if d <= today), default=None)
+
+
 # ---------- importing detailed climbs ----------
 
 def new_only(existing: list, incoming: list) -> list:

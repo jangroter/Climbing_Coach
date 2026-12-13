@@ -123,7 +123,7 @@ Ask, a few questions at a time: experience and current grades, goals and deadlin
 
 ### "Make me a training block"
 
-1. Check that the pyramid is up to date. If the last log is over 14 days old, ask what happened and send them to **Update pyramid** first.
+1. Check that the pyramid is up to date. Boulders and routes have **separate pyramids** (`discipline` in `climbs.csv` and `pyramid_entries.csv`; `route` is toprope and lead together). Read them separately and never convert grades between them. If they climb routes or have a route goal but have no route climbs recorded, ask them to fill in **Update pyramid > Routes** before you plan route work. If the last log is over 14 days old, ask what happened and send them to **Update pyramid** first.
 2. Check `benchmarks.csv`. If there are no useful results from the past 8 weeks, start the block with a baseline session in week 1, in place of another session. Choose 3-5 tests from the training guide.
 3. Name what limits this person most, and which evidence shows it. Ask if the data does not.
 4. Propose a block of 4 to 6 weeks: aim, week structure, hardest sessions, lighter week, and how it serves their goals. Show **how the weeks differ** in a small table, and say what stays the same and why. Call the weeks after the baseline provisional.

@@ -77,7 +77,7 @@ def build(root: Path, today: date) -> None:
                 p = plan_rows[i] if plan_rows else None
                 k += 1
                 st = "done" if not p or i != 1 or w != -2 else "partial"
-                row = dict(session_id=f"{c}-s{k}", date=when, status=st, session_type=p["session_type"] if p else "boulder", minutes=rnd.choice([60, 75, 90]), effort=rnd.choice([5, 6, 7]),
+                row = dict(session_id=f"{c}-s{k}", date=when, status=st, session_type=p["session_type"] if p else "route" if i == 0 and w % 2 else "boulder", minutes=rnd.choice([60, 75, 90]), effort=rnd.choice([5, 6, 7]),
                            finger_load=p["finger_load"] if p else "medium", pain={"finger": 2} if w == -1 and i > 0 else {"elbow": 3} if w == -18 else {},
                            comment="Ring finger a bit stiff on the last set." if w == -1 and i == 1 else "Felt strong, good session." if rnd.random() < .3 else "")
                 if p:
@@ -89,11 +89,19 @@ def build(root: Path, today: date) -> None:
                         if cnt:
                             climbs.append(dict(climb_id=f"{c}-c{len(climbs)}", session_id=row["session_id"], date=when, discipline="boulder", grade=lad[int(level + off)], gym="Sample Hall",
                                                result="flash" if off < -1 else "send", count=rnd.randint(1, cnt)))
+                if row["session_type"] == "route":
+                    best = grades.FRENCH.index("6b" if who == "Alex" else "6a") + (w + 26) // 9
+                    for off, cnt in ((-3, 2), (-2, 2), (-1, 1), (0, w % 3 == 0)):
+                        if cnt:
+                            climbs.append(dict(climb_id=f"{c}-c{len(climbs)}", session_id=row["session_id"], date=when, discipline="route", grade=grades.FRENCH[best + off], gym="Sample Hall",
+                                               result="flash" if off < -1 else "send", count=int(cnt)))
         for key, rows in (("sessions", sessions), ("climbs", climbs)):
             store.update(key, lambda _, rows=rows: rows, c)
         a, b = day(-52, 0), day(-26, -1)
         store.update("pyramid_entries", lambda _: [dict(entry_id=f"{c}-e{i}", batch_id="start", created=b, kind="starting", period_start=a, period_end=b, discipline="boulder", grade=lad[g], count=x)
-                                                   for i, (g, x) in enumerate(((top - 7, 40), (top - 6, 31), (top - 5, 14), (top - 4, 5)))], c)
+                                                   for i, (g, x) in enumerate(((top - 7, 40), (top - 6, 31), (top - 5, 14), (top - 4, 5)))]
+                     + [dict(entry_id=f"{c}-r{i}", batch_id="start-routes", created=b, kind="starting", period_start=a, period_end=b, discipline="route", grade=g, count=x)
+                        for i, (g, x) in enumerate((("5b", 12), ("5c", 15), ("5c+", 9), ("6a", 6)))], c)
         results = (("pullups-max", (5, 6, 8, 8)), ("max-hang-20mm", (4, 6, 7.5, 10)))
         store.update("benchmarks", lambda _: [dict(benchmark_id=f"{c}-{t}-{i}", date=day(-24 + 6 * i, 1), test_id=t, value=x)
                                               for t, xs in results for i, x in enumerate(xs)], c)
@@ -101,7 +109,8 @@ def build(root: Path, today: date) -> None:
         store.update("moves", lambda _: [dict(planned_session_id=wed["planned_session_id"], from_date=wed["date"], to_date=day(1, 3), moved_on=today)], c)
         goal = dict(created=day(-20, 0), deadline=day(16, 0), status="active")
         store.update("personal_goals", lambda _: [dict(goal, goal_id=f"{c}-g1", title=f"Climb my first {lad[top]} boulder", metric="highest_grade", discipline="boulder", target=lad[top], notes="I have wanted this all year."),
-                                                  dict(goal, goal_id=f"{c}-g2", title="Train three times a week", metric="sessions_per_week", target="3")], c)
+                                                  dict(goal, goal_id=f"{c}-g2", title="Train three times a week", metric="sessions_per_week", target="3"),
+                                                  dict(goal, goal_id=f"{c}-g3", title="Toprope 6c", metric="highest_grade", discipline="route", target="6c")], c)
         coach = [dict(goal, goal_id=f"{c}-k1", linked_goal_id=f"{c}-g1", title=f"Build a base: forty {lad[top - 2]} sends", metric="sends_at_grade", discipline="boulder", grade=lad[top - 2], target="40"),
                  dict(goal, goal_id=f"{c}-k2", linked_goal_id=f"{c}-g1", title=f"First {lad[top - 1]}", metric="highest_grade", discipline="boulder", target=lad[top - 1], deadline=day(6, 0)),
                  dict(goal, goal_id=f"{c}-k3", linked_goal_id=f"{c}-g1", title="Ten clean pull-ups", metric="benchmark", test_id="pullups-max", target="10", deadline=day(10, 0))]

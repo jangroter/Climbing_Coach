@@ -139,7 +139,9 @@ def render(ctx: ui.Ctx) -> None:
                 pain[part] = cols[i % 5].number_input(part.capitalize(), 0, 10, before.get(part, 0), key=f"pain-{part}-{token}")
 
         results = _test_fields(ctx, base, token)
-        tabs = st.tabs(["Boulders", "Routes", "Exercises"])
+        tabs = st.tabs(["Boulders", "Routes", "Exercises"], default="Routes" if src.get("session_type") == "route" else "Boulders", key=f"tabs-{token}")
+        tabs[0].caption(ui.DISC_HINTS["boulder"])
+        tabs[1].caption(ui.DISC_HINTS["route"])
         with tabs[0]:
             boulders = _climb_editor(ctx, "boulder", [r for r in base["climbs"] if r["discipline"] == "boulder"], token)
         with tabs[1]:

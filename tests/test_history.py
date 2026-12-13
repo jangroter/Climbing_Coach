@@ -178,3 +178,41 @@ def test_trend_needs_enough_data():
     assert metrics.linear_trend([(day(i), i) for i in range(6)]) is None
     slope, start = metrics.linear_trend(pts)
     assert round(slope, 3) == 0.1 and abs(start) < 1e-9
+
+
+def test_boulders_and_routes_never_touch_each_other(kit):
+    c = kit.climber()
+    total = lambda disc: dict(history.totals(kit.load().climbers[c]["climbs"], kit.load().climbers[c]["pyramid_entries"], disc, day(-365), TODAY))
+
+    def enter(disc, wanted):
+        d = kit.load().climbers[c]
+        rows = history.catch_up(d["climbs"], d["pyramid_entries"], disc, day(-365), TODAY, wanted)
+        kit.store.append("pyramid_entries", rows, c)
+        return rows[0]["batch_id"]
+
+    kit.send(c, day(-3), "6A", 2)
+    kit.send(c, day(-3), "6a", 3, discipline="route")
+    enter("boulder", {"6A": 10, "6B": 4})
+    assert total("route") == {"6a": 3}
+    batch = enter("route", {"6a": 7, "6b+": 1})
+    assert total("route") == {"6a": 7, "6b+": 1} and total("boulder") == {"6A": 10, "6B": 4}
+    kit.store.remove("pyramid_entries", lambda e: e["batch_id"] == batch, c)
+    assert total("route") == {"6a": 3} and total("boulder") == {"6A": 10, "6B": 4}
+
+
+def test_last_record_per_discipline(kit):
+    c = kit.climber()
+
+    def last(disc):
+        d = kit.load().climbers[c]
+        return history.last_record(d["sessions"], d["climbs"], d["pyramid_entries"], disc, TODAY)
+
+    assert last("route") is None
+    kit.send(c, day(-30), "6a", discipline="route")
+    kit.send(c, day(-2), "6A")
+    assert (last("route"), last("boulder")) == (day(-30), day(-2))
+    s = kit.log(c, day(-1))
+    kit.store.upsert("sessions", dict(s, session_type="mixed"), c)
+    assert (last("route"), last("boulder")) == (day(-1), day(-1))
+    kit.store.upsert("sessions", dict(s, session_type="mixed", status="skipped"), c)
+    assert last("route") == day(-30)

@@ -18,7 +18,7 @@ Labels: **[S]** study, **[C]** practice of experienced coaches, **[R]** our own 
 
 ## 2. Find the limiting factor
 
-Use, in this order: goal, pyramid, comments, test results, then ask.
+Use, in this order: goal, pyramid, comments, test results, then ask. Boulders and routes have separate pyramids: use the one that belongs to the goal, and never translate a boulder grade into a route grade or the reverse.
 
 | What you see | Likely limit | Aim the block at |
 |---|---|---|

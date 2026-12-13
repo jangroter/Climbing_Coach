@@ -24,6 +24,7 @@ TYPE_NAMES = dict(boulder="Bouldering", route="Routes", fingers="Finger strength
 STATUS_NAMES = dict(done="Done", partial="Partly done", skipped="Skipped")
 RESULT_NAMES = dict(flash="Flash", send="Send", repeat="Repeat", attempt="Not sent")
 DISC_NAMES = dict(boulder="Boulders", route="Routes")
+DISC_HINTS = dict(boulder="Boulders, in Font grades such as 6A+.", route="Toprope and lead together, in French grades such as 6a+.")
 METRIC_NAMES = dict(highest_grade="Highest grade", sends_at_grade="Number of sends at a grade",
                     benchmark="Benchmark test", sessions_per_week="Climbing and strength sessions per week",
                     adherence="Plan completed (%)", other="Something else (checklist)")
@@ -78,16 +79,14 @@ def climber_switcher(ctx: Ctx) -> None:
         if st.session_state.get("climber") not in ids:
             st.session_state["climber"] = ids[0]
         st.segmented_control("Climber", ids, key="_climber_pick", default=st.session_state["climber"],
-                             format_func=lambda i: ctx.data.climbers[i].name, label_visibility="collapsed",
+                             format_func=lambda i: ctx.data.climbers[i].name, label_visibility="collapsed", required=True,
                              on_change=_pick_climber)
 
 
 def _pick_climber():
     picked = st.session_state.get("_climber_pick")
-    if picked:  # clicking the selected name again would otherwise deselect it
+    if picked:
         st.session_state["climber"] = picked
-    else:
-        st.session_state.pop("_climber_pick", None)
 
 
 @st.fragment(run_every=3)
@@ -146,6 +145,13 @@ def nice_date(d: date) -> str:
 def when(d: date, now: date) -> str:
     n = (d - now).days
     return {0: "Today", 1: "Tomorrow", -1: "Yesterday"}.get(n, nice_date(d))
+
+
+def go(url: str, label: str, icon: str) -> None:
+    """A link to another screen."""
+    page = st.session_state.get("_pages", {}).get(url)
+    if page:
+        st.page_link(page, label=label, icon=f":material/{icon}:")
 
 
 def safe_md(text) -> str:

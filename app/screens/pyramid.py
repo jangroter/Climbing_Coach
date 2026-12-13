@@ -10,27 +10,29 @@ from coach.store import new_id
 
 
 def render(ctx: ui.Ctx) -> None:
-    by_hand, tl = st.tabs(["By hand", "Import from TopLogger"])
-    with by_hand:
-        _by_hand(ctx)
+    *by_hand, tl = st.tabs([ui.DISC_NAMES[d] for d in grades.DISCIPLINES] + ["Import from TopLogger"])
+    for disc, tab in zip(grades.DISCIPLINES, by_hand):
+        with tab:
+            _by_hand(ctx, disc)
     with tl:
         _toplogger(ctx)
+    _undo(ctx)
 
 
-def _by_hand(ctx) -> None:
+def _by_hand(ctx, disc) -> None:
     c, now = ctx.climber, ctx.today
-    first = not (c["climbs"] or c["pyramid_entries"])
+    first = not any(r["discipline"] == disc for k in ("climbs", "pyramid_entries") for r in c[k])
+    st.caption(ui.DISC_HINTS[disc])
     st.write("Change the numbers to what you really climbed. Only the difference is stored, with its date. "
              "Climbs you logged stay as they are, and you can undo this at any time.")
-    recorded = [s["date"] for s in c["sessions"]] + [r["date"] for r in c["climbs"]] + [e["period_end"] for e in c["pyramid_entries"]]
-    last = max((d for d in recorded if d <= now), default=None)
+    last = history.last_record(c["sessions"], c["climbs"], c["pyramid_entries"], disc, now)
     idle = not first and last and (now - last).days >= 14
-    a, b, d = st.columns(3)
-    start = a.date_input("From", last + timedelta(days=1) if idle else now - timedelta(days=365), max_value=now, format="DD/MM/YYYY")
-    end = b.date_input("Until", now, max_value=now, format="DD/MM/YYYY")
-    disc = d.segmented_control("Climbing", grades.DISCIPLINES, default="boulder", format_func=ui.DISC_NAMES.get) or "boulder"
+    a, b = st.columns(2)
+    key = f"{ctx.c}-{disc}-{last}"
+    start = a.date_input("From", last + timedelta(days=1) if idle else now - timedelta(days=365), max_value=now, format="DD/MM/YYYY", key=f"pyr-from-{key}")
+    end = b.date_input("Until", now, max_value=now, format="DD/MM/YYYY", key=f"pyr-until-{key}")
     if idle:
-        st.caption(f"Starts the day after your last log ({ui.nice_date(last)}). Enter only what you climbed since then.")
+        st.caption(f"Starts the day after your last {'route' if disc == 'route' else 'boulder'} log ({ui.nice_date(last)}). Enter only what you climbed since then.")
     if start > end:
         st.error("The first date must be before the last date.")
         return
@@ -43,6 +45,10 @@ def _by_hand(ctx) -> None:
                                 column_config={"Real total": st.column_config.NumberColumn("Real total", min_value=0, max_value=9999, step=1, required=True,
                                                                                          help="New sends only, no repeats")})
         with st.expander("How did you train in this period? (optional, helps the coach)"):
+            st.caption("All your training together, not only these climbs. Enter it once per period.")
+            for g in c["gaps"]:
+                if g["start"] <= end and g["end"] >= start:
+                    st.info(f"You already described {nice(g['start'])} to {nice(g['end'])}: {_training_note(g)}. Leave this empty if that covers it.")
             x, y, z = st.columns(3)
             per_week = x.number_input("Sessions per week", 0.0, 14.0, None, 0.5)
             minutes = y.number_input("Typical minutes", 0, 600, None, 5)
@@ -67,8 +73,14 @@ def _by_hand(ctx) -> None:
 
     if totals:
         st.subheader("Recorded in this period")
-        charts.show(charts.pyramid(totals, disc, []), "pyr-preview")
-    _undo(ctx)
+        charts.show(charts.pyramid(totals, disc, []), f"pyr-preview-{disc}")
+
+
+def _training_note(g: dict) -> str:
+    bits = [f"{g['sessions_per_week']:g} sessions a week" if g["sessions_per_week"] is not None else "",
+            f"{g['typical_minutes']} minutes" if g["typical_minutes"] is not None else "",
+            f"effort {g['typical_effort']:g}" if g["typical_effort"] is not None else "", ui.safe_md(g["note"])]
+    return ", ".join(b for b in bits if b)
 
 
 def _undo(ctx) -> None:

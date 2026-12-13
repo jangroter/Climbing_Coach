@@ -330,3 +330,62 @@ def test_missing_equipment_is_explained_once(kit, run):
              [dict(planned_session_id="p1", exercise_id="tindeq-pickup"), dict(planned_session_id="p1", exercise_id="tindeq-pickup")])
     shown = text(run("calendar"))
     assert shown.count("needs pickup edge (lifting block), Tindeq force sensor") == 1 and "tick it under Settings" in shown
+
+
+# ---------- separate pyramids for boulders and routes ----------
+
+def tab(at, label):
+    return next(x for x in at.tabs if x.label == label)
+
+
+def shown(block):
+    return "\n".join(str(x.value) for k in ("markdown", "caption", "info", "subheader") for x in block.get(k))
+
+
+def boulder_start(kit, c, end):
+    kit.store.append("pyramid_entries", [dict(entry_id="e1", batch_id="b1", created=end, kind="starting", period_start=day(-400), period_end=end, discipline="boulder", grade="6A", count=40)], c)
+
+
+def test_first_routes_are_a_starting_pyramid_even_long_after_boulders(kit, run, monkeypatch):
+    c = kit.climber()
+    boulder_start(kit, c, day(-30))
+    at = run("pyramid")
+    assert tab(at, "Boulders").date_input[0].value == day(-29)  # catching up since the last record
+    assert tab(at, "Routes").date_input[0].value == day(-365)
+    import streamlit as st
+
+    def typed(df, **kw):  # stands in for typing 5 next to 6b
+        df.loc[df["Grade"] == "6b", "Real total"] = 5
+        return df
+
+    monkeypatch.setattr(st, "data_editor", typed)
+    next(b for b in tab(at, "Routes").button if b.label == "Save").click()
+    at.run()
+    assert not at.exception, at.exception
+    new = [e for e in kit.load().climbers[c]["pyramid_entries"] if e["entry_id"] != "e1"]
+    assert [(e["discipline"], e["grade"], e["count"], e["kind"], e["period_start"]) for e in new] == [("route", "6b", 5, "starting", day(-365))]
+
+
+def test_training_notes_are_not_asked_twice(kit, run):
+    c = kit.climber()
+    boulder_start(kit, c, TODAY)
+    kit.store.append("gaps", [dict(gap_id="p1", batch_id="b1", start=day(-365), end=TODAY, sessions_per_week=3, typical_minutes=120, typical_effort=7)], c)
+    said = shown(tab(run("pyramid"), "Routes"))
+    assert "already described" in said and "3 sessions a week, 120 minutes, effort 7" in said
+
+
+def test_progress_always_shows_both(kit, run):
+    c = kit.climber()
+    boulder_start(kit, c, TODAY)
+    at = run("progress")
+    assert [t.label for t in at.tabs][:4] == ["Boulders", "Routes", "Training", "Benchmarks"]
+    assert "No routes yet" in shown(tab(at, "Routes")) and "yet. Log a session, or" not in shown(tab(at, "Boulders"))
+    kit.send(c, day(-3), "6a", 3, discipline="route")
+    assert "No routes yet" not in shown(tab(run("progress"), "Routes"))
+
+
+def test_route_session_opens_on_routes(kit, run):
+    c = kit.climber()
+    kit.plan(c, [dict(planned_session_id="r", date=TODAY, session_type="route"), dict(planned_session_id="b", date=day(-1)), dict(planned_session_id="m", date=day(-2), session_type="mixed")])
+    opens = lambda sid: next(t for t in run("log", **{"log-pick": f"plan:{sid}"}).get("tab_container") if t.proto.tab_container.default_tab_index is not None).proto.tab_container.default_tab_index
+    assert (opens("r"), opens("b"), opens("m")) == (1, 0, 0)

@@ -17,11 +17,9 @@ def _first_date(c, today):
 
 def render(ctx: ui.Ctx) -> None:
     c, now = ctx.climber, ctx.today
-    a, b = st.columns(2)
-    period = a.segmented_control("Period", list(PERIODS), default="12 months") or "12 months"
-    has = {r["discipline"] for k in ("climbs", "pyramid_entries", "personal_goals", "coach_goals") for r in c[k] if r["discipline"]}
-    discs = [d for d in grades.DISCIPLINES if d in has] or ["boulder"]
-    disc = discs[0] if len(discs) == 1 else (b.segmented_control("Climbing", discs, default=discs[0], format_func=ui.DISC_NAMES.get) or discs[0])
+    period = st.segmented_control("Period", list(PERIODS), default="12 months") or "12 months"
+    has = {r["discipline"] for k in ("climbs", "pyramid_entries") for r in c[k]}
+    opening = "route" if has == {"route"} else "boulder"
     days = PERIODS[period]
     start = now - timedelta(days=days) if days else _first_date(c, now)
     views = metrics.goal_views(c, ctx.data.tests, now)
@@ -29,21 +27,24 @@ def render(ctx: ui.Ctx) -> None:
     def goals_for(metric, **match):
         return [v for v in views if v.goal["metric"] == metric and all(v.goal[k] == x for k, x in match.items())]
 
-    tab1, tab2, tab3 = st.tabs(["Climbing", "Training", "Benchmarks"])
-    with tab1:
-        _climbing(ctx, disc, start, views, goals_for)
-    with tab2:
+    *climbing, training, tests = st.tabs([ui.DISC_NAMES[d] for d in grades.DISCIPLINES] + ["Training", "Benchmarks"], default=ui.DISC_NAMES[opening])
+    for disc, tab in zip(grades.DISCIPLINES, climbing):
+        with tab:
+            _climbing(ctx, disc, start, views, goals_for)
+    with training:
         _training(ctx, start, goals_for)
-    with tab3:
+    with tests:
         _benchmarks(ctx, start, goals_for)
 
 
 def _climbing(ctx, disc, start, views, goals_for):
     c, now, lad = ctx.climber, ctx.today, grades.ladder(disc)
     totals = history.totals(c["climbs"], c["pyramid_entries"], disc, start, now)
-    if not totals and not c["climbs"]:
-        st.write("No climbs yet. Log a session, or enter what you climbed before under **Update pyramid**.")
     st.subheader("Grade pyramid")
+    st.caption(ui.DISC_HINTS[disc])
+    if not any(r["discipline"] == disc for k in ("climbs", "pyramid_entries") for r in c[k]):
+        st.write(f"No {ui.DISC_NAMES[disc].lower()} yet. Log a session, or enter what you climbed before.")
+        ui.go("pyramid", "Update pyramid", "stacked_bar_chart")
     by_hand = any(e["discipline"] == disc and start <= e["period_end"] <= now for e in c["pyramid_entries"])
     st.caption("New sends per grade, without repeats." + (" Includes totals entered by hand." if by_hand else ""))
     if totals or goals_for("highest_grade", discipline=disc) or goals_for("sends_at_grade", discipline=disc):

@@ -6,26 +6,20 @@ from app import ui
 from coach import history, rules
 
 
-def go(url: str, label: str, icon: str) -> None:
-    page = st.session_state.get("_pages", {}).get(url)
-    if page:
-        st.page_link(page, label=label, icon=f":material/{icon}:")
-
-
 def render(ctx: ui.Ctx) -> None:
     c, now = ctx.climber, ctx.today
     idle = history.days_since_log(c["sessions"], c["climbs"], c["pyramid_entries"], now)
     if idle is None:
         st.info("Nothing logged yet. Enter what you have climbed so far, so the coach knows your level.")
-        go("pyramid", "Enter your starting pyramid", "stacked_bar_chart")
+        ui.go("pyramid", "Enter your starting pyramid", "stacked_bar_chart")
     elif idle >= 14:
         st.info(f"Nothing has been logged for {idle} days. If you did climb, update your pyramid so it matches reality.")
-        go("pyramid", "Update pyramid", "stacked_bar_chart")
+        ui.go("pyramid", "Update pyramid", "stacked_bar_chart")
 
     if c.profile and c.profile["_old_format"]:
         st.info(f"Climbing and strength now have separate weekly maximums. Your earlier maximum of {c.profile['max_climbing_per_week']} now applies to climbing only, "
                 "and strength has no maximum yet. Check both and save your profile.")
-        go("settings", "Open Settings", "settings")
+        ui.go("settings", "Open Settings", "settings")
 
     ui.plan_warnings(ctx)
 
@@ -40,8 +34,8 @@ def render(ctx: ui.Ctx) -> None:
             with st.container(border=True):
                 st.markdown(f"#### {ui.when(p['date'], now)}: {ui.safe_md(p['title'])}")
                 ui.session_details(ctx, p)
-                go("log", "Log this session", "edit_note")
-                go("calendar", "Move it to another day", "calendar_month")
+                ui.go("log", "Log this session", "edit_note")
+                ui.go("calendar", "Move it to another day", "calendar_month")
         else:
             st.write("No sessions planned. Open Claude and ask: *“Make me a new training block.”*")
     with right:

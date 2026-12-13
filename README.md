@@ -53,7 +53,7 @@ Keep the terminal window open while you use the dashboard. Close it to stop.
 1. **Create your profile.** Fill in which days you can train, what equipment you have, and the most climbing sessions and the most finger and strength sessions you want per week. The coach will not plan beyond these. Yoga, mobility and easy recovery are unlimited and do not count towards either. Describe injuries and preferences under *About you*.
 2. **Add others** under **Settings > Add a climber**. Switch between people at the top of the screen.
 3. **Add your gym's colours** under **Settings > Gyms and colours**, if your gym grades by colour.
-4. **Enter what you have climbed** under **Update pyramid**. Fill in how many climbs you sent per grade in the past year; a good estimate is fine. TopLogger users can try the import there.
+4. **Enter what you have climbed** under **Update pyramid**. Boulders and routes have separate pyramids, each with its own tab. Routes means toprope and lead together. Fill in how many climbs you sent per grade in the past year; a good estimate is fine. TopLogger users can try the import there.
 5. **Set one or two goals** under **Goals**.
 
 ## Connect Claude
@@ -115,6 +115,8 @@ The coach works from [a training guide](docs/TRAINING_GUIDE.md), based on climbi
 
 ## Reading the charts
 
+- **Boulders** and **Routes** have their own pyramid, highest grade and goals. They are never added together.
+- When you log a session, enter boulders and routes on their own tabs, also when you did both.
 - A **solid line** is your own goal, a **dashed line** is a goal from the coach. The **diamond** marks the deadline.
 - The **dotted line** extends your trend so far. It is not a prediction, and it appears only when there is enough data.
 - A **shaded area** covers totals you entered by hand, because the exact dates are not known.
@@ -122,7 +124,7 @@ The coach works from [a training guide](docs/TRAINING_GUIDE.md), based on climbi
 
 ## Not used it for a while?
 
-Open **Update pyramid**. It starts from your last log. Enter what you climbed since then and save. The app stores the difference, so your earlier logs stay intact, and you can undo it under *Earlier changes*. Under *How did you train in this period?* you can tell the coach roughly what you did. Then ask for a new plan.
+Open **Update pyramid** and choose **Boulders** or **Routes**. Each starts from your last log of that kind. Enter what you climbed since then and save. The app stores the difference, so your earlier logs stay intact, and you can undo it under *Earlier changes*. Under *How did you train in this period?* you can tell the coach roughly what you did. Then ask for a new plan.
 
 ## Importing from TopLogger
 
