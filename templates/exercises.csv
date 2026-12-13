@@ -1,0 +1,45 @@
+exercise_id,name,category,finger_load,equipment,stresses,instructions,easier_id,harder_id
+warmup-general,General warm-up,warmup,none,,,"5-10 minutes of easy movement until you are lightly sweating: skipping, jogging on the spot, arm circles, hip circles.",,
+warmup-shoulders,Band shoulder warm-up,warmup,none,bands,shoulder,"Pull-aparts, external rotations and overhead passes with a light band. Slow and controlled.",,
+warmup-climbing,Progressive climbing warm-up,warmup,low,gym,finger,"10-15 minutes of easy climbing on big holds, then raise the grade step by step. Stop about two grades below your limit.",,
+warmup-fingers,Progressive finger warm-up,warmup,low,hangboard,finger,"6-8 short hangs on a large edge with feet supported. Add a little weight each hang. Fingers should feel warm, never strained.",,
+hang-feet,Foot-supported hang,fingers,medium,hangboard,finger;shoulder,"Hang from a comfortable edge (20 mm or larger) with feet on a chair taking part of your weight. Half crimp or open hand, shoulders engaged.",,hang-repeaters
+hang-repeaters,Repeaters 7:3,fingers,high,hangboard,finger;shoulder,"Hang 7 seconds, rest 3 seconds, six times: that is one set. Use an edge where the last hang is hard but clean. Stop if your grip opens.",hang-feet,hang-max
+hang-max,Max hang 10 seconds,fingers,high,hangboard,finger;elbow;shoulder,Hang 10 seconds on a 20 mm edge at a weight you could hold for about 13 seconds. Full rest between hangs. Only with several years of regular climbing and healthy fingers.,hang-repeaters,
+density-hang,Long easy hang,fingers,medium,hangboard,finger,"Hang 20-30 seconds on a large edge at moderate effort, feet supported if needed. Smooth loading, no pain.",hang-feet,hang-repeaters
+limit-boulder,Limit bouldering,power,high,gym,finger;shoulder;elbow,"Try 2-4 moves or problems at your limit. Few attempts, 3-5 minutes of rest between them. Stop when power drops.",volume-boulder,board-boulder
+board-boulder,Board bouldering,power,high,system_board,finger;shoulder;elbow,Steep board problems with full body tension. 3-5 minutes of rest. Choose comfortable holds first.,limit-boulder,campus-ladder
+campus-ladder,Campus ladders,power,high,campus_board,finger;elbow;shoulder,"Ladder up large rungs without feet. Only for experienced climbers with no finger, elbow or shoulder complaints. Stop before form slips.",board-boulder,
+volume-boulder,Volume bouldering,endurance,medium,gym,finger,10-20 problems two or more grades below your limit. Climb each one well; repeat any that felt untidy.,easy-mileage,limit-boulder
+boulder-4x4,4x4 boulders,power_endurance,medium,gym,finger;shoulder,Pick four problems well below your limit. Climb all four without resting; that is one round. Rest 4 minutes between rounds.,volume-boulder,boulder-intervals
+boulder-intervals,Boulder on the minute,power_endurance,high,gym,finger;shoulder,Start one moderate problem every minute for 8-10 minutes. Rest 5-8 minutes between blocks.,boulder-4x4,
+flash-practice,Flash practice,technique,medium,gym,finger,"Read an unfamiliar problem from the ground, say your plan aloud, then give one serious attempt. Compare the plan with what happened.",,
+easy-mileage,Easy mileage,endurance,low,gym,,20-30 minutes of relaxed climbing. You should be able to hold a conversation.,,arc
+arc,Continuous climbing,endurance,medium,gym,finger,"Climb easy terrain without stopping for 10-20 minutes, with a light pump that never grows. Traverse if no rope is free.",easy-mileage,route-laps
+route-laps,Route laps,power_endurance,medium,gym;rope,finger;elbow,Climb a route 2-3 grades below your limit twice in a row. Rest as long as you climbed.,arc,route-linked
+route-linked,Hard route intervals,power_endurance,high,gym;rope,finger;elbow,"Climb a route about one grade below your limit, rest 5 minutes, repeat. Stop when you fall low on the route.",route-laps,
+route-project,Route project attempts,power,high,gym;rope,finger;shoulder,"2-4 serious attempts on a route at your limit, working the hard section between attempts. Rest 15-20 minutes.",route-laps,
+silent-feet,Silent feet,technique,low,gym,,Easy climbing where every foot placement makes no sound and is not adjusted afterwards.,,
+straight-arms,Straight-arm climbing,technique,low,gym,,Easy climbing with arms as straight as possible; move from the hips and legs.,,
+hip-rotation,Twist and flag drill,technique,low,gym,knee,"On slightly steep easy ground, turn a hip to the wall for each reach. Practise inside and outside flags on both sides.",,
+slow-climbing,Slow-motion climbing,technique,low,gym,shoulder,"Climb easy problems at half speed, holding each position for 3 seconds before the next move.",,
+row-inverted,Inverted row,pull,low,rings,elbow;shoulder,"Body straight, pull the chest to the rings, lower for 3 seconds. Walk the feet forward to make it harder.",,pullup
+pullup-assisted,Assisted pull-up,pull,low,pullup_bar;bands,elbow;shoulder,"Use a band so you can do clean repetitions. Full range, no swinging.",row-inverted,pullup
+pullup,Pull-up,pull,low,pullup_bar,elbow;shoulder,From straight arms with engaged shoulders until the chin passes the bar. Leave 1-2 repetitions in reserve.,pullup-assisted,pullup-weighted
+pullup-weighted,Weighted pull-up,pull,medium,pullup_bar;weights,elbow;shoulder,As a pull-up with added weight. Only once 10 clean pull-ups are comfortable.,pullup,lock-off
+lock-off,Lock-off hold,pull,medium,pullup_bar,elbow;shoulder,"Hold the top, middle and low positions for 5 seconds each. Stop if your elbows complain.",pullup,
+pushup-knee,Knee push-up,push,none,,shoulder;wrist,Straight line from head to knees. Lower under control.,,pushup
+pushup,Push-up,push,none,,shoulder;wrist,"Straight line from head to heels, elbows about 45 degrees from the body. Leave 1-2 repetitions in reserve.",pushup-knee,overhead-press
+overhead-press,Dumbbell overhead press,push,none,weights,shoulder,"Standing, ribs down, press overhead without arching the back.",pushup,
+plank,Plank,core,none,,shoulder,"Forearms and toes, hips level, breathe calmly. Stop when the hips sag.",,hollow-hold
+hollow-hold,Hollow body hold,core,none,mat,back,"Lie on your back, lower back pressed down, lift shoulders and legs. Bend the knees to make it easier.",plank,leg-raise
+leg-raise,Hanging leg raise,core,low,pullup_bar,shoulder;back,"Hang with engaged shoulders and raise the legs without swinging. Bent knees first, straight legs later.",hollow-hold,
+split-squat,Split squat,legs,none,,knee;hip,"Long stance, lower the back knee straight down. Front foot stays flat.",,deadlift
+deadlift,Romanian deadlift,legs,none,weights,back;hip,"Soft knees, push the hips back with a flat back, stand tall again. Start light.",split-squat,
+wrist-extension,Wrist extensor raise,prehab,none,weights,elbow;wrist,"Forearm on a table, palm down. Raise a light weight, then lower for 3-4 seconds.",finger-extension,
+finger-extension,Band finger extension,prehab,none,bands,,Put a band around the fingertips and open the hand slowly.,,wrist-extension
+external-rotation,Band external rotation,prehab,none,bands,shoulder,"Elbow at your side, rotate the hand outward slowly, return over 3 seconds.",,
+scap-pull,Scapular pull-up,prehab,low,pullup_bar,shoulder,"Hang with straight arms and pull only the shoulder blades down, hold 2 seconds.",external-rotation,
+hip-mobility,Hip opening routine,mobility,none,mat,hip,"Frog stretch, pigeon and deep squat. Two rounds, ending each position with light active lifting.",,
+shoulder-mobility,Shoulder and chest mobility,mobility,none,,shoulder,"Doorway stretch, thoracic rotations and wall slides. Move slowly and breathe.",,
+cooldown,Cool-down,mobility,none,,,"5-10 minutes of very easy movement followed by gentle forearm, shoulder and hip stretches.",,

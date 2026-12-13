@@ -1,0 +1,7 @@
+# Personal training and health data: never commit this.
+/data/
+.venv/
+__pycache__/
+.pytest_cache/
+.DS_Store
+.claude/settings.local.json

@@ -1,0 +1,8 @@
+test_id,name,unit,protocol
+max-hang-20mm,"Max hang, 20 mm edge, 10 seconds",kg added,"Warm up fully. Two arms, half crimp, 20 mm edge. Heaviest added weight held for 10 seconds (negative if assisted). Stop at any pain."
+pullups-max,Pull-ups in one set,reps,"Straight arms to chin over the bar, no swinging. Count clean repetitions."
+pullup-weighted-5,"Weighted pull-up, 5 repetitions",kg added,Heaviest added weight for 5 clean repetitions.
+hollow-hold,Hollow body hold,seconds,Hold with the lower back pressed down. Stop the clock when it lifts.
+hip-reach,Standing high step,cm,"Stand facing a wall, toes 20 cm away. Highest point a foot reaches without hands. Use the weaker side."
+sit-and-reach,Forward fold,cm,Legs straight. Distance the fingertips reach past the toes (negative if short).
+endurance-time,Continuous climbing,minutes,Time you can climb easy terrain non-stop before having to let go. Use the same wall each time.
