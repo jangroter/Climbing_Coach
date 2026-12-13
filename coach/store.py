@@ -16,6 +16,7 @@ from datetime import date
 from pathlib import Path
 
 from . import schema
+from .metrics import result_id
 from .schema import DASHBOARD, SPECS, Data, Issue
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -172,19 +173,32 @@ class Store:
 
     # ---------- sessions ----------
 
-    def save_session(self, c: str, session: dict, exercises: list, climbs: list) -> None:
-        """Add or replace one session with its exercises and climbs."""
+    def save_session(self, c: str, session: dict, exercises: list, climbs: list, results: dict | None = None) -> None:
+        """Add or replace one session with its exercises, climbs and test results (test_id -> value)."""
         sid = session["session_id"]
 
         def replace(new):
             return lambda old: [r for r in old if r["session_id"] != sid] + new
 
-        self.update_many([("sessions", self._upserter("sessions", session)),
-                          ("exercise_log", replace(exercises)), ("climbs", replace(climbs))], c)
+        changes = [("sessions", self._upserter("sessions", session)),
+                   ("exercise_log", replace(exercises)), ("climbs", replace(climbs))]
+        if results or self._has_results(c):
+            new = [dict(benchmark_id=result_id(sid, t), date=session["date"], test_id=t, value=v, comment="") for t, v in (results or {}).items()]
+            changes.append(("benchmarks", lambda old: self._without_results(old, sid) + new))
+        self.update_many(changes, c)
+
+    def _has_results(self, c: str) -> bool:
+        return (self.root / SPECS["benchmarks"].path.format(c=c)).exists()
+
+    @staticmethod
+    def _without_results(rows: list, sid: str) -> list:
+        return [r for r in rows if r["benchmark_id"] != result_id(sid, r["test_id"])]
 
     def delete_session(self, c: str, sid: str) -> None:
-        self.update_many([(k, lambda rows: [r for r in rows if r["session_id"] != sid])
-                          for k in ("exercise_log", "climbs", "sessions")], c)
+        changes = [(k, lambda rows: [r for r in rows if r["session_id"] != sid]) for k in ("exercise_log", "climbs", "sessions")]
+        if self._has_results(c):
+            changes.append(("benchmarks", lambda rows: self._without_results(rows, sid)))
+        self.update_many(changes, c)
 
     # ---------- project photos ----------
 

@@ -1,4 +1,5 @@
 from datetime import timedelta
+from types import SimpleNamespace
 
 import pytest
 from streamlit.testing.v1 import AppTest
@@ -201,7 +202,7 @@ def test_dropping_a_card_moves_it(kit, run, monkeypatch):
     c = kit.climber()
     kit.plan(c, [dict(planned_session_id="p1", date=day(1))])
     sent = [dict(id="p1", to=str(day(2)))]
-    monkeypatch.setattr(calendar_view, "show", lambda *a, **k: sent.pop() if sent else None)
+    monkeypatch.setattr(calendar_view, "show", lambda *a, **k: SimpleNamespace(dropped=sent.pop() if sent else None, opened=None))
     run("calendar")
     assert kit.load().climbers[c].planned_sessions()[0]["date"] == day(2)
     sent.append(dict(id="p1", to=str(day(-1))))
@@ -241,3 +242,91 @@ def test_calendar_starts_this_week_unless_training_was_missed(kit, run):
     assert first() == str(monday(TODAY))
     plan("boulder")
     assert first() == str(monday(day(-7)))
+
+
+# ---------- benchmark tests inside a session ----------
+
+def baseline_plan(kit):
+    c = kit.climber()
+    kit.plan(c, [dict(planned_session_id="b1", date=TODAY, title="Baseline", session_type="strength", finger_load="high")],
+             [dict(planned_session_id="b1", exercise_id="test-pullups-max", sets=1, reps="max"), dict(planned_session_id="b1", exercise_id="test-pickup-7s", sets=6, reps="7 s")])
+    return c
+
+
+def field(at, start):
+    return next(n for n in at.number_input if n.label.startswith(start))
+
+
+def results(kit, c):
+    return {b["test_id"]: (b["value"], b["date"]) for b in kit.load().climbers[c]["benchmarks"]}
+
+
+def test_results_are_saved_changed_and_deleted_with_the_session(kit, run):
+    c = baseline_plan(kit)
+    kit.store.append("benchmarks", [dict(benchmark_id="m1", date=day(-60), test_id="bent-arm-hang", value=30)], c)
+    at = run("log", **{"log-pick": "plan:b1"})
+    field(at, "Effort").set_value(6)
+    field(at, "Pull-ups in one set").set_value(9.0)
+    field(at, "Edge pickup, weights, 7 seconds, left").set_value(31.5)
+    click(at, "Save session")
+    old = {"bent-arm-hang": (30, day(-60))}
+    assert results(kit, c) == old | {"pullups-max": (9, TODAY), "pickup-7s-left": (31.5, TODAY)}  # the right hand was left empty
+    d = kit.load()
+    assert not [i for i in d.issues if i.level == "error"], d.issues
+
+    sid = d.climbers[c]["sessions"][0]["session_id"]
+    at = run("log", **{"log-pick": f"edit:{sid}"})
+    assert field(at, "Pull-ups in one set").value == 9
+    field(at, "Pull-ups in one set").set_value(10.0)
+    field(at, "Edge pickup, weights, 7 seconds, left").set_value(None)
+    click(at, "Save session")
+    assert results(kit, c) == old | {"pullups-max": (10, TODAY)}
+    click(run("log", **{"log-pick": f"edit:{sid}"}), "Delete")
+    assert results(kit, c) == old
+
+
+def test_sessions_without_tests_have_no_result_fields(kit, run):
+    c = busy(kit)
+    before = results(kit, c)
+    at = run("log", **{"log-pick": f"plan:{c}2"})
+    assert "Test results" not in text(at)
+    field(at, "Effort").set_value(7)
+    click(at, "Save session")
+    assert results(kit, c) == before
+
+
+# ---------- details in the calendar ----------
+
+def details(run, key):
+    import streamlit as st
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_string(f"from app import ui\nfrom app.screens import calendar as s\ns.show_details(ui.context(), {key!r})", default_timeout=20).run()
+    assert not at.exception, at.exception
+    return at
+
+
+def test_calendar_details(kit, run):
+    c = busy(kit)
+    at = details(run, f"plan:{c}2")
+    assert any("Repeaters 7:3: 3 x 5" in e.label for e in at.expander)
+    s = kit.load().climbers[c]["sessions"][0]
+    assert "What you did" in text(details(run, f"log:{s['session_id']}"))
+    assert text(details(run, "plan:gone")) == ""
+
+
+def test_calendar_details_of_a_logged_test_session(kit, run):
+    c = baseline_plan(kit)
+    s = kit.log(c, TODAY)
+    s.update(plan_id="block-1", planned_session_id="b1", planned_date=TODAY, planned_minutes=60, planned_effort=5)
+    ex = [dict(log_id="l1", session_id=s["session_id"], exercise_id="pullup", sets=3, reps="5", status="done", comment="easy *today*")]
+    kit.store.save_session(c, s, ex, [], {"pullups-max": 9})
+    shown = text(details(run, "plan:b1"))
+    assert "**9** reps" in shown and "Pull-up: 3 x 5" in shown.replace("\\", "") and "The plan" in shown
+
+
+def test_missing_equipment_is_explained_once(kit, run):
+    c = kit.climber()
+    kit.plan(c, [dict(planned_session_id="p1", date=day(1), session_type="fingers", finger_load="medium")],
+             [dict(planned_session_id="p1", exercise_id="tindeq-pickup"), dict(planned_session_id="p1", exercise_id="tindeq-pickup")])
+    shown = text(run("calendar"))
+    assert shown.count("needs pickup edge (lifting block), Tindeq force sensor") == 1 and "tick it under Settings" in shown

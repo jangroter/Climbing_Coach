@@ -15,6 +15,7 @@ HIGH_FINGER_DAYS_APART = 2      # 48 hours, judged by date
 MAX_WEEKS_WITHOUT_LIGHTER = 4
 LIGHTER_WEEK_MAX = 0.80         # a lighter week must be at most this share of the week before
 RECOVERY_MAX_EFFORT = 4         # anything harder is training, whatever it is called
+SAME_SESSION_WEEKS = 2          # the same session may appear in this many normal weeks of a plan
 PAIN_LIMIT = 4
 PAIN_LOOKBACK_DAYS = 21
 
@@ -180,7 +181,24 @@ def check_plan(data: Data, c: Climber, today: date) -> list:
             add("error", p, "'{}' is planned as recovery but is too hard for that (at most effort {}/10 and low finger load). "
                 "Give it another session_type".format(p["title"], RECOVERY_MAX_EFFORT))
 
-    # 5. Pain: which planned exercises load a sore area
+    # 5. Sessions copied from week to week
+    weeks = {}  # what the session contains -> {week: first session}
+    for p in planned:
+        if is_recovery(p) or p["week_type"] == "lighter":
+            continue
+        work = tuple((e["exercise_id"], e["sets"], e["reps"], e["load_kg"])
+                     for e in c.planned_exercises(p["plan_id"], p["planned_session_id"])
+                     if data.exercises.get(e["exercise_id"], {}).get("category") not in ("warmup", "mobility"))
+        if work:
+            weeks.setdefault((p["plan_id"], p["title"].strip().lower(), work), {}).setdefault(monday(p["date"]), p)
+    ids = {p["planned_session_id"] for p in ahead}
+    for same in weeks.values():
+        late = [p for _, p in sorted(same.items())[SAME_SESSION_WEEKS:] if p["planned_session_id"] in ids]
+        if late:
+            add("warning", late[0], "'{}' is exactly the same in {} weeks of this plan. Ask the coach to vary or progress it".format(
+                late[0]["title"], len(same)))
+
+    # 6. Pain: which planned exercises load a sore area
     for area, why in pain_flags(c, today).items():
         hits = sorted({data.exercises[e["exercise_id"]]["name"] for p in ahead
                        for e in c.planned_exercises(p["plan_id"], p["planned_session_id"])

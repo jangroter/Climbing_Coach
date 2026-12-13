@@ -4,7 +4,7 @@ import pandas as pd
 import streamlit as st
 
 from app import ui
-from coach import grades, schema
+from coach import grades, metrics, schema
 from coach.store import new_id
 
 EX_COLS = ["log_id", "planned_exercise_id", "exercise_id", "sets", "reps", "load_kg", "status", "comment"]
@@ -80,6 +80,26 @@ def _read_climbs(ctx, disc, df, sid, when) -> list:
     return out
 
 
+def _test_fields(ctx, base, token) -> dict:
+    """A result field for every benchmark test in this session."""
+    tests = ctx.data.tests
+    saved = metrics.session_results(ctx.climber, base["old"]["session_id"]) if base["old"] else {}
+    wanted = list(dict.fromkeys([t for e in base["ex"] for t in metrics.tests_in(e["exercise_id"], tests)] + [t for t in saved if t in tests]))
+    if not wanted:
+        return {t: b["value"] for t, b in saved.items()}
+    st.markdown("**Test results**")
+    st.caption("Leave a field empty if you skipped that test. Results appear under Progress > Benchmarks.")
+    out, cols = {t: b["value"] for t, b in saved.items() if t not in tests}, st.columns(2)
+    for i, t in enumerate(wanted):
+        key = f"test-{t}-{token}"
+        # Filled in through the state: with value=..., clearing the field would bring the old result back.
+        if t in saved:
+            st.session_state.setdefault(key, float(saved[t]["value"]))
+        out[t] = cols[i % 2].number_input(f"{tests[t]['name']} ({tests[t]['unit']})", value=None, step=0.5, format="%g",
+                                          help=tests[t]["protocol"], key=key, placeholder="Result")
+    return out
+
+
 def render(ctx: ui.Ctx) -> None:
     options = _choices(ctx)
     if st.session_state.get("log-pick") not in options:
@@ -118,6 +138,7 @@ def render(ctx: ui.Ctx) -> None:
             for i, part in enumerate(schema.BODY_PARTS):
                 pain[part] = cols[i % 5].number_input(part.capitalize(), 0, 10, before.get(part, 0), key=f"pain-{part}-{token}")
 
+        results = _test_fields(ctx, base, token)
         tabs = st.tabs(["Boulders", "Routes", "Exercises"])
         with tabs[0]:
             boulders = _climb_editor(ctx, "boulder", [r for r in base["climbs"] if r["discipline"] == "boulder"], token)
@@ -138,16 +159,16 @@ def render(ctx: ui.Ctx) -> None:
         submitted = st.form_submit_button("Save session", type="primary", icon=":material/save:")
 
     if submitted:
-        _save(ctx, base, when, status, kind, minutes, effort, finger, comment, pain, boulders, routes, ex)
+        _save(ctx, base, when, status, kind, minutes, effort, finger, comment, pain, boulders, routes, ex, results)
     if old:
         with st.popover("Delete this session", icon=":material/delete:"):
-            st.write("This also deletes its climbs and exercises. It cannot be undone.")
+            st.write("This also deletes its climbs, exercises and test results. It cannot be undone.")
             if st.button("Delete", type="primary"):
                 if ui.saving(lambda: ctx.store.delete_session(ctx.c, old["session_id"]), "Session deleted"):
                     _finish()
 
 
-def _save(ctx, base, when, status, kind, minutes, effort, finger, comment, pain, boulders, routes, ex):
+def _save(ctx, base, when, status, kind, minutes, effort, finger, comment, pain, boulders, routes, ex, results):
     if not status:
         st.error("Choose whether you did the session.")
         return
@@ -172,7 +193,7 @@ def _save(ctx, base, when, status, kind, minutes, effort, finger, comment, pain,
             r = ui.clean(raw)
             if r["exercise_id"]:
                 exercises.append(dict(r, log_id=r["log_id"] or new_id("l"), session_id=sid, status=r["status"] or "done"))
-        ctx.store.save_session(ctx.c, row, exercises, climbs)
+        ctx.store.save_session(ctx.c, row, exercises, climbs, {} if skipped else {t: v for t, v in results.items() if v is not None})
 
     if ui.saving(action, "Session saved"):
         _finish()

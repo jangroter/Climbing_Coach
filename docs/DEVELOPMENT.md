@@ -12,6 +12,7 @@
 | `coach/history.py` | Pyramid totals, catch-up entries, import overlaps |
 | `coach/metrics.py` | Series and goal progress for charts |
 | `coach/toplogger.py` | Optional TopLogger import |
+| `docs/TRAINING_GUIDE.md` | How the coach builds plans. Its exercise IDs are checked by a test |
 | `app/` | Streamlit screens; each has one `render(ctx)` |
 | `validate.py` | Command-line check, used by the coach |
 
@@ -26,6 +27,8 @@
 - **Session groups** (`GROUPS` in `schema.py`) decide which weekly maximum applies. Recovery is left out of load, maximums and available days.
 - **Older files keep working.** `Col.old_name` and `Col.may_lack` let the app read files from earlier versions; they are upgraded on the next save.
 - **Logged plan sessions are frozen.** Logs copy the planned date, minutes and effort, so `check_links` can detect later changes.
+- **Benchmark tests in a plan** are library exercises named `test-<test_id>`. One exercise can cover `<test_id>-left` and `-right` (`metrics.tests_in`). Results entered with a session have the ID `<session_id>-<test_id>`, so they change and disappear with it.
+- **Weights and Tindeq pickups come in pairs** with the same dose; a test compares them.
 - **Pyramid corrections are separate rows** with a `batch_id`, so logs stay untouched and any change can be undone. An entry counts in a period when its end date falls inside it.
 - Charts: colours come from one fixed set in `app/charts.py`. Goal lines are solid for personal and dashed for coach goals.
 

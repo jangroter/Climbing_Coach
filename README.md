@@ -90,6 +90,16 @@ Open **Calendar** and drag a session to the day that suits you. The whole dashbo
 - **Undo last move** and **Back to the coach's date** put things back. **Move without dragging** lets you pick a date instead.
 - For bigger changes, paste the text under *Tell the coach* into Claude. It can then adjust the sessions around it.
 
+Click a session to see its exercises with sets, weights and instructions. For a session you have logged, you also see what you did.
+
+## Benchmark tests
+
+When there are no recent results, the coach plans a short test session at the start of a block, and the same tests again at the end. Log that session as usual: the Log screen shows a field for each result, and the numbers go to **Progress > Benchmarks**.
+
+Then tell Claude **"My benchmark results are in"**. Claude proposes how to adjust the rest of the block. The tests help decide what to work on; they do not tell you which grade you can climb. Skip maximal finger tests if you have a finger, elbow or shoulder complaint.
+
+If you train fingers with a lifting edge, tick **Pickup edge** under **Settings**, and **Tindeq force sensor** if you have one. The coach then uses those instead of a hangboard.
+
 ## Things to ask the coach
 
 - "Make me a training block for the next five weeks."
@@ -99,6 +109,9 @@ Open **Calendar** and drag a session to the day that suits you. The whole dashbo
 - "Plan a session Bo and I can do together on Saturday."
 - "Am I on track for my 6C goal?"
 - "I find the hangboard boring. What else could work?"
+- "My plan feels repetitive. Vary it, and explain what should stay the same."
+
+The coach works from [a training guide](docs/TRAINING_GUIDE.md), based on climbing research, general training research and the public advice of well-known coaches. You can read it, and change it if you want another approach.
 
 ## Reading the charts
 
@@ -134,6 +147,8 @@ The dashboard warns about fast increases in training, too little rest for your f
 - **Backup:** copy the `data` folder to a safe place now and then, or make sure your normal computer backup includes it.
 - **Update with git:** run `git pull` in the folder.
 - **Update with a ZIP:** unpack the new version next to the old one, then copy your `data` folder into it.
+
+After an update, ask Claude: "Add the exercises and tests from `templates/` that are missing in `data/shared/`." Your own list is never overwritten.
 
 ## Problems
 

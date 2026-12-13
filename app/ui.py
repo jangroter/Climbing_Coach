@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import math
 import os
+import re
 from dataclasses import dataclass
 from datetime import date
 
@@ -15,7 +16,8 @@ from coach.store import DataFileError, Store
 EQUIPMENT_NAMES = {
     "gym": "Climbing gym", "hangboard": "Hangboard", "pullup_bar": "Pull-up bar", "weights": "Weights",
     "bands": "Resistance bands", "rings": "Rings", "campus_board": "Campus board",
-    "system_board": "System board", "rope": "Rope and belay partner", "mat": "Exercise mat", "foam_roller": "Foam roller"}
+    "system_board": "System board", "rope": "Rope and belay partner", "mat": "Exercise mat", "foam_roller": "Foam roller",
+    "pickup_edge": "Pickup edge (lifting block)", "tindeq": "Tindeq force sensor"}
 DAY_NAMES = dict(mon="Monday", tue="Tuesday", wed="Wednesday", thu="Thursday", fri="Friday", sat="Saturday", sun="Sunday")
 TYPE_NAMES = dict(boulder="Bouldering", route="Routes", fingers="Finger strength", strength="Strength",
                   mobility="Yoga and mobility", recovery="Recovery", mixed="Mixed climbing")
@@ -171,16 +173,27 @@ def week_summary(ctx: Ctx, counts: dict | None) -> tuple:
     return " · ".join(parts), over
 
 
+def _plain(message: str) -> str:
+    """A check result in words for the climber."""
+    start, needs, rest = message.partition("' needs ")
+    if needs:
+        for code, name in EQUIPMENT_NAMES.items():
+            rest = re.sub(rf"\b{code}\b", name.lower().replace("tindeq", "Tindeq"), rest)
+        message = f"{start}{needs}{rest}. If you have it, tick it under Settings."
+    return message[0].upper() + message[1:]
+
+
 def plan_warnings(ctx: Ctx) -> None:
     flags = rules.pain_flags(ctx.climber, ctx.today)
     for area, why in flags.items():
         st.warning(f"**{area.capitalize()} pain:** {why}. Tell the coach before you load it again. "
                    "See a physiotherapist if it is sharp or does not settle.", icon=":material/healing:")
     issues = [i for i in rules.check_plan(ctx.data, ctx.climber, ctx.today) if not (flags and " pain (" in i.message)]
+    issues = list({i.message: i for i in issues}.values())  # the same point about several exercises is shown once
     if issues:
         with st.expander(f":material/shield: Plan check: {len(issues)} point(s) to discuss with the coach", expanded=True):
             for i in issues:
-                st.markdown(f"- {'**Fix:** ' if i.level == 'error' else ''}{i.message[0].upper() + i.message[1:]}")
+                st.markdown(f"- {'**Fix:** ' if i.level == 'error' else ''}{_plain(i.message)}")
 
 
 def session_details(ctx: Ctx, p: dict) -> None:

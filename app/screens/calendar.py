@@ -3,7 +3,7 @@ from datetime import date, timedelta
 import streamlit as st
 
 from app import calendar_view, charts, ui
-from coach import moves, rules, schema
+from coach import metrics, moves, rules, schema
 
 UNDO = "calendar-undo"
 MAX_WEEKS = 16
@@ -30,14 +30,14 @@ def _weeks(ctx: ui.Ctx) -> list:
         others = ui.joint_partners(ctx, p)
         group = schema.GROUP_OF[p["session_type"]]
         cards.setdefault(p["date"], []).append(dict(
-            id=p["planned_session_id"], title=p["title"], group=group, movable=not log, state=state,
+            id=p["planned_session_id"], open=f"plan:{p['planned_session_id']}", title=p["title"], group=group, movable=not log, state=state,
             meta=group.capitalize(),
-            extra=", ".join(x for x in (f"{p['minutes']}\u00a0min", f"effort\u00a0{p['effort']:g}", f"fingers\u00a0{p['finger_load']}" if p["finger_load"] != "none" else "", f"with {', '.join(others)}" if others else "") if x)))
+            extra=", ".join(x for x in (f"{p['minutes']}\u00a0min", f"effort\u00a0{p['effort']:g}", f"fingers {p['finger_load']}" if p["finger_load"] != "none" else "", f"with {', '.join(others)}" if others else "") if x)))
     for s in c["sessions"]:
         if not s["planned_session_id"]:
             group = schema.GROUP_OF[s["session_type"]]
             cards.setdefault(s["date"], []).append(dict(
-                id="", title=ui.TYPE_NAMES[s["session_type"]], group=group, movable=False, extra="",
+                id="", open=f"log:{s['session_id']}", title=ui.TYPE_NAMES[s["session_type"]], group=group, movable=False, extra="",
                 meta=group.capitalize() + (f" · {s['minutes']} min" if s["minutes"] else ""), state=f"{ui.STATUS_NAMES[s['status']]}, not in the plan"))
 
     out = []
@@ -70,16 +70,72 @@ def _apply(ctx: ui.Ctx, sid: str, to: date, undoing: bool = False) -> None:
         st.rerun()
 
 
+def _logged(ctx: ui.Ctx, s: dict) -> None:
+    """What was really done."""
+    c = ctx.climber
+    bits = [ui.STATUS_NAMES[s["status"]]] + [x for x in (f"{s['minutes']} min" if s["minutes"] else "", f"effort {s['effort']:g}/10" if s["effort"] else "") if x]
+    st.markdown(f"**What you did:** {' · '.join(bits)}")
+    if s["comment"]:
+        st.text(f"Your comment: {s['comment']}")
+    if s["pain"]:
+        st.write("Pain: " + ", ".join(f"{a} {v}/10" for a, v in s["pain"].items()))
+    for b in metrics.session_results(c, s["session_id"]).values():
+        t = ctx.data.tests.get(b["test_id"])
+        st.markdown(f"- {t['name'] if t else b['test_id']}: **{b['value']:g}** {t['unit'] if t else ''}")
+    climbs = [r for r in c["climbs"] if r["session_id"] == s["session_id"]]
+    if climbs:
+        st.write("Climbs: " + ", ".join(f"{r['count']} x {r['grade']} ({ui.RESULT_NAMES[r['result']].lower()})" for r in climbs))
+    for r in c["exercise_log"]:
+        if r["session_id"] == s["session_id"]:
+            ex = ctx.data.exercises.get(r["exercise_id"])
+            dose = f"{r['sets']} x {r['reps']}" if r["sets"] and r["reps"] else r["reps"] or ""
+            load = f"{r['load_kg']:+g} kg" if r["load_kg"] else ""
+            parts = [x for x in (dose, load, ui.STATUS_NAMES[r["status"]].lower() if r["status"] != "done" else "", r["comment"]) if x]
+            st.markdown(f"- {ui.safe_md((ex['name'] if ex else r['exercise_id']) + (': ' if parts else '') + ', '.join(parts))}")
+
+
+def show_details(ctx: ui.Ctx, key: str) -> None:
+    """Opens a window for 'plan:<planned session>' or 'log:<session>'."""
+    kind, _, sid = key.partition(":")
+    c = ctx.climber
+    if kind == "plan":
+        p = next((x for x in c.planned_sessions() if x["planned_session_id"] == sid), None)
+        log = next((s for s in c["sessions"] if s["planned_session_id"] == sid), None)
+    else:
+        p, log = None, next((s for s in c["sessions"] if s["session_id"] == sid), None)
+    if not p and not log:
+        return
+    title = p["title"] if p else ui.TYPE_NAMES[log["session_type"]]
+
+    @st.dialog(f"{ui.nice_date((p or log)['date'])}: {ui.safe_md(title)}", width="medium")
+    def window():
+        if log:
+            _logged(ctx, log)
+        if p:
+            if log:
+                st.markdown("**The plan**")
+            ui.session_details(ctx, p)
+            page = st.session_state.get("_pages", {}).get("log")
+            if not log and ctx.today - timedelta(days=21) <= p["date"] <= ctx.today and page and st.button("Log this session", type="primary", icon=":material/edit_note:"):
+                st.session_state["log-pick"] = f"plan:{sid}"
+                st.switch_page(page)
+
+    window()
+
+
 def render(ctx: ui.Ctx) -> None:
     c, now = ctx.climber, ctx.today
     planned = c.planned_sessions()
     if not planned:
         st.write("There is no plan yet. Open Claude, connected to this folder, and ask: *“Make me a new training block.”*")
         return
-    st.write("Drag a session to another day. Your whole dashboard follows; the coach's original date is kept.")
+    st.write("Click a session to see its exercises. Drag it to move it to another day; the coach's original date is kept.")
     t = charts.theme()
     colours = {k: t[k] for k in ("surface", "ink", "ink2", "grid", "axis", "s1", "s2", "s3")} | {"soft": t["wash"]}
-    dropped = calendar_view.show(_weeks(ctx), colours, key=f"calendar-{ctx.c}")
+    result = calendar_view.show(_weeks(ctx), colours, key=f"calendar-{ctx.c}")
+    dropped, opened = result.dropped, result.opened
+    if opened:
+        show_details(ctx, str(opened))
     if dropped:
         try:
             sid, to = str(dropped["id"]), date.fromisoformat(dropped["to"])

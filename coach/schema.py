@@ -19,9 +19,9 @@ DAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
 BODY_PARTS = ("finger", "wrist", "elbow", "shoulder", "neck", "back", "hip", "knee", "ankle", "other")
 FINGER_LOADS = ("none", "low", "medium", "high")
 EQUIPMENT = ("gym", "hangboard", "pullup_bar", "weights", "bands", "rings", "campus_board",
-             "system_board", "rope", "mat", "foam_roller")
+             "system_board", "rope", "mat", "foam_roller", "pickup_edge", "tindeq")
 CATEGORIES = ("warmup", "fingers", "power", "power_endurance", "endurance", "technique",
-              "pull", "push", "core", "legs", "mobility", "prehab")
+              "pull", "push", "core", "legs", "mobility", "prehab", "test")
 SESSION_TYPES = ("boulder", "route", "mixed", "fingers", "strength", "mobility", "recovery")
 # Climbing and strength each have their own weekly maximum. Recovery is free, but must be easy (see rules.py).
 CLIMBING, STRENGTH, RECOVERY = "climbing", "strength", "recovery"

@@ -206,3 +206,58 @@ def test_session_goal_ignores_recovery(kit):
     s = kit.log(c, day(-7))
     kit.store.upsert("sessions", dict(s, session_id="yoga", session_type="mobility"), c)
     assert list(metrics.sessions_per_week(kit.load().climbers[c]).values()) == [1]
+
+
+# ---------- sessions copied from week to week ----------
+
+def same(kit, c, n=3, change=None, **kw):
+    """The same session in n weeks; `change(i, session, exercise)` may alter one of them."""
+    rows, exs = [], []
+    for i in range(n):
+        s = dict(dict(planned_session_id=f"p{i}", date=day(5 + 7 * i), title="Power"), **kw)
+        e = dict(planned_session_id=f"p{i}", exercise_id="limit-boulder", sets=5, reps="4 goes")
+        if change:
+            change(i, s, e)
+        rows.append(s)
+        exs += [e, dict(planned_session_id=f"p{i}", exercise_id="warmup-general", sets=1, reps="8 min")]
+        s.setdefault("finger_load", "high")
+    kit.plan(c, rows, exs)
+    return [m for m in found(kit, c) if "exactly the same" in m]
+
+
+def test_third_identical_week_is_flagged_once(kit):
+    c = kit.climber()
+    assert same(kit, c, 2) == []
+    assert len(same(kit, c, 3)) == 1 and "in 3 weeks" in same(kit, c, 3)[0]
+    assert len(same(kit, c, 4)) == 1
+    assert found(kit, c, "error") == []  # advice only
+
+
+def test_real_variation_is_not_flagged(kit):
+    c = kit.climber()
+    assert same(kit, c, change=lambda i, s, e: e.update(sets=5 + (i == 1))) == []
+    assert same(kit, c, change=lambda i, s, e: e.update(load_kg=i)) == []
+    assert same(kit, c, change=lambda i, s, e: e.update(exercise_id="strength-triples" if i else "limit-boulder")) == []
+    assert same(kit, c, change=lambda i, s, e: s.update(title=f"Power: style {i}")) == []
+
+
+def test_changed_notes_alone_are_still_the_same_session(kit):
+    c = kit.climber()
+    assert len(same(kit, c, change=lambda i, s, e: s.update(notes=f"week {i}"))) == 1
+
+
+def test_lighter_weeks_and_recovery_do_not_count_as_copies(kit):
+    c = kit.climber()
+    assert same(kit, c, change=lambda i, s, e: s.update(week_type="lighter" if i == 2 else "normal")) == []
+    assert same(kit, c, change=lambda i, s, e: (s.update(session_type="mobility", effort=2, finger_load="none"), e.update(exercise_id="plank"))) == []
+
+
+def test_pickups_need_the_right_equipment(kit):
+    c = kit.climber()
+    plan = lambda who, ex: kit.plan(who, [dict(planned_session_id=who, date=day(1), session_type="fingers", finger_load="medium")],
+                                    [dict(planned_exercise_id=who, planned_session_id=who, exercise_id=ex)], pid=who)
+    plan(c, "tindeq-repeaters")
+    assert "pickup_edge, tindeq" in found(kit, c, "error")[0]
+    d = kit.climber("Bo", equipment=["pickup_edge", "weights"])
+    plan(d, "pickup-repeaters")
+    assert found(kit, d) == []

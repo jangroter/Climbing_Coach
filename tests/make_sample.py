@@ -31,14 +31,25 @@ def build(root: Path, today: date) -> None:
         lad = grades.FONT
         day = lambda w, d: mon + timedelta(weeks=w, days=d)
         # Plan: 2 weeks behind us, 3 ahead
+        easy = [("Quiet feet and easy volume", ("silent-feet", 4, "1 problem"), ("volume-boulder", 1, "12 problems")),
+                ("Flash circuit", ("read-and-plan", 3, "1 problem"), ("flash-circuit", 1, "10 problems")),
+                ("Slab and foot swaps", ("precise-feet", 1, "10 min"), ("style-slab", 6, "3 goes")),
+                ("Repeat and refine", ("hips-close", 1, "10 min"), ("repeat-refine", 3, "3 goes")),
+                ("Open climbing", ("pace-breathe", 1, "10 min"), ("open-climbing", 1, "50 min"))]
+        hard = [("Limit moves together: slopers", ("style-slopers", 5, "3 goes")), ("Strength triples together", ("strength-triples", 6, "3 problems")),
+                ("Steep day together", ("hooks", 1, "10 min"), ("style-steep", 5, "3 goes")), ("Project together", ("project-sections", 2, "4 goes")),
+                ("Project together: link it", ("project-sections", 2, "5 goes"))]
+        fingers = [[("test-pullups-max", 1, "max"), ("test-bent-arm-hang", 1, "max")], [("hang-repeaters", 3, "6 x 7 s"), ("pullup", 3, "5"), ("plank", 3, "40 s")],
+                   [("hang-repeaters", 3, "6 x 7 s"), ("pullup", 3, "6"), ("dead-bug", 3, "8 per side")], [("hang-repeaters", 2, "6 x 7 s"), ("pullup", 2, "5")],
+                   [("hang-repeaters", 4, "6 x 7 s"), ("pullup", 4, "5"), ("hollow-hold", 3, "30 s")]]
         ps, px, n = [], [], 0
         for w in range(-2, 3):
             light = w == 1
             for d, title, kind, mins, eff, finger, joint, exs in (
-                    (0, "Technique and easy volume", "boulder", 75, 5, "medium", "", [("warmup-climbing", 1, "15 min"), ("silent-feet", 4, "1 problem"), ("volume-boulder", 1, "12 problems")]),
-                    (2, "Finger strength", "fingers", 60, 7, "high", "", [("warmup-fingers", 1, "8 min"), ("hang-repeaters", 3, "6 x 7 s"), ("pullup", 3, "5"), ("plank", 3, "40 s")]),
-                    (5, "Limit bouldering together", "boulder", 90, 7, "high", "together", [("warmup-climbing", 1, "20 min"), ("limit-boulder", 5, "3 attempts"), ("cooldown", 1, "8 min")]),
-                    (6, "Yoga at home", "mobility", 40, 2, "none", "", [("hip-mobility", 2, "10 min"), ("shoulder-mobility", 1, "10 min")])):
+                    (0, *easy[w + 2][:1], "boulder", 75, 5, "medium", "", [("warmup-climbing", 1, "15 min"), *easy[w + 2][1:]]),
+                    (2, "Baseline tests" if w == -2 else "Finger strength", "fingers", 60, 7, "high", "", [("warmup-fingers", 1, "8 min"), *fingers[w + 2]]),
+                    (5, *hard[w + 2][:1], "boulder", 90, 7, "high", "together", [("warmup-climbing", 1, "20 min"), *hard[w + 2][1:], ("cooldown", 1, "8 min")]),
+                    (6, "Yoga: shoulders" if w % 2 else "Yoga: hips", "mobility", 40, 2, "none", "", [("yoga-shoulders" if w % 2 else "yoga-hips", 2, "15 min")])):
                 sid = f"{c}-w{w + 3}-{n}"
                 n += 1
                 ps.append(dict(planned_session_id=sid, date=day(w, d), title=title, session_type=kind, minutes=45 if light and eff > 2 else mins, effort=eff - 1 if light and eff > 2 else eff,

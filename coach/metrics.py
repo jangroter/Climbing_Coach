@@ -90,6 +90,26 @@ def sends_since(c: Climber, discipline: str, grade: str, start: date) -> list:
     return out
 
 
+TEST_PREFIX = "test-"
+
+
+def tests_in(exercise_id: str, tests: dict) -> list:
+    """Benchmark tests that a library exercise stands for: test-pickup-7s covers pickup-7s-left and -right."""
+    if not exercise_id.startswith(TEST_PREFIX):
+        return []
+    name = exercise_id[len(TEST_PREFIX):]
+    return [t for t in (name, name + "-left", name + "-right") if t in tests]
+
+
+def result_id(session_id: str, test_id: str) -> str:
+    """Results entered with a session carry its id, so they change and disappear together."""
+    return "{}-{}".format(session_id, test_id)
+
+
+def session_results(c: Climber, session_id: str) -> dict:
+    return {b["test_id"]: b for b in c["benchmarks"] if b["benchmark_id"] == result_id(session_id, b["test_id"])}
+
+
 def benchmark_series(c: Climber, test_id: str) -> list:
     return sorted(((b["date"], b["value"]) for b in c["benchmarks"] if b["test_id"] == test_id), key=lambda x: x[0])
 

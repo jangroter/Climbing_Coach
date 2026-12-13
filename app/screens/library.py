@@ -5,7 +5,7 @@ from app import ui
 
 def render(ctx: ui.Ctx) -> None:
     st.write("The coach picks from this list, and can add exercises if you ask.")
-    names = {"fingers": "Finger strength", "power_endurance": "Power endurance", "prehab": "Injury prevention", "warmup": "Warm-up"}
+    names = {"fingers": "Finger strength", "power_endurance": "Power endurance", "prehab": "Injury prevention", "warmup": "Warm-up", "test": "Benchmark tests"}
     lib = ctx.data.shared["exercises"]
     cats = list(dict.fromkeys(e["category"] for e in lib))
     a, b = st.columns(2)

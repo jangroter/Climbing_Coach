@@ -25,6 +25,8 @@ CSS = """
 .card.climbing { border-left-color: var(--c-s1); } .card.strength { border-left-color: var(--c-s2); } .card.recovery { border-left-color: var(--c-s3); }
 .card[draggable=true] { cursor: grab; } .card[draggable=true]:hover { border-color: var(--c-ink2); }
 .card.climbing[draggable=true]:hover { border-left-color: var(--c-s1); } .card.strength[draggable=true]:hover { border-left-color: var(--c-s2); } .card.recovery[draggable=true]:hover { border-left-color: var(--c-s3); }
+.card[role=button]:hover .title { text-decoration: underline; } .card:focus-visible { outline: 2px solid var(--c-s1); outline-offset: 1px; }
+.card[role=button]:not([draggable=true]) { cursor: pointer; }
 .card.dragging { opacity: .35; }
 .title { font-weight: 600; } .meta { color: var(--c-ink2); } .state { font-weight: 600; }
 """
@@ -61,9 +63,18 @@ export default function(component) {
         card.appendChild(el('div', 'meta', c.meta));
         if (c.extra) card.appendChild(el('div', 'meta', c.extra));
         if (c.state) card.appendChild(el('div', 'state', c.state));
+        if (c.open) {
+          card.tabIndex = 0;
+          card.setAttribute('role', 'button');
+          card.setAttribute('aria-haspopup', 'dialog');
+          card.title = 'Click for details';
+          const open = () => setTriggerValue('opened', c.open);
+          card.onclick = e => { if (e.detail < 2) open(); };  // the second click of a double-click does nothing extra
+          card.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } };
+        }
         if (c.movable) {
           card.draggable = true;
-          card.title = 'Drag to another day';
+          card.title = 'Click for details, drag to another day';
           card.ondragstart = e => { dragged = { id: c.id, from: d.date }; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', c.title); setTimeout(() => card.classList.add('dragging')); };
           card.ondragend = () => { dragged = null; card.classList.remove('dragging'); inner.querySelectorAll('.day.over').forEach(x => x.classList.remove('over')); };
         }
@@ -86,6 +97,7 @@ _component = st.components.v2.component("training_calendar", css=CSS, js=JS)
 
 
 def show(weeks: list, colours: dict, key: str):
-    """Draws the calendar. Returns {'id': ..., 'to': 'YYYY-MM-DD'} right after a drop, otherwise None."""
+    """Draws the calendar. The result has `dropped` ({'id': ..., 'to': 'YYYY-MM-DD'}) right after a drop,
+    and `opened` (the card's `open` value) right after a click. Otherwise they are None."""
     data = dict(weeks=weeks, colours=colours, days=["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"])
-    return _component(data=data, key=key, on_dropped_change=lambda: None).dropped
+    return _component(data=data, key=key, on_dropped_change=lambda: None, on_opened_change=lambda: None)
